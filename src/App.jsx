@@ -2,13 +2,18 @@ import { languages } from "./languages"
 import { useState } from "react"
 import { clsx } from "clsx"
 import { getFareWellText, getRandomWord } from "./utils"
-import ReactConfetti from "react-confetti"
+import  ReactConfetti from "react-confetti"
+import { useWindowSize } from 'react-use'
+
 
 
 export default function App() {
 
   const [currentWord, setCurrentWord] = useState(() => getRandomWord())
   const [guessLetters, setGuessLetters] = useState([])
+  const { width, height } = useWindowSize()
+ 
+
 
   const wrongGuessCount = guessLetters.filter(letter => !currentWord.includes(letter)).length;
   const isLost = wrongGuessCount >= languages.length - 1
@@ -122,6 +127,8 @@ return (
     {isWon && <ReactConfetti
         recycle={false}
         numberOfPieces={1000}
+        width={width}
+        height={height}
      />}
     <header>
       <h2>Assembly: Endgame</h2>
