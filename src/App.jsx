@@ -5,16 +5,13 @@ import { getFareWellText, getRandomWord } from "./utils"
 import  ReactConfetti from "react-confetti"
 import { useWindowSize } from 'react-use'
 
-
-
 export default function App() {
 
+  //States
   const [currentWord, setCurrentWord] = useState(() => getRandomWord())
   const [guessLetters, setGuessLetters] = useState([])
-  const { width, height } = useWindowSize()
- 
 
-
+   //Derived States
   const wrongGuessCount = guessLetters.filter(letter => !currentWord.includes(letter)).length;
   const isLost = wrongGuessCount >= languages.length - 1
   const isWon = currentWord.split("").every(letter => guessLetters.includes(letter))
@@ -22,7 +19,13 @@ export default function App() {
   const lastGuessLetter = guessLetters[guessLetters.length - 1]
   const wrongGuess = lastGuessLetter && !currentWord.includes(lastGuessLetter)
   const wordSize = currentWord.length
+  const numGuessesLeft = (languages.length - 1) - wrongGuessCount
   
+  //Constant values to use
+  const { width, height } = useWindowSize()
+  const alphabets = "abcdefghijklmnopqrstuvwxyz"
+
+  //Pre displayed letter
   function displayLetter(index){
     if(wordSize === 4){
         if(index === 1) {
@@ -48,15 +51,14 @@ export default function App() {
     }
   }
 
-  const alphabets = "abcdefghijklmnopqrstuvwxyz"
-
+  //keyboard Handler: add clicked letter to guessLetters array
   function keyboardHandler(letter) {
     if(!guessLetters.includes(letter)){
       setGuessLetters(prevGuessLetters => [...prevGuessLetters, letter])
     } 
   }
 
-
+  //Keyboard 
   const keyboard = alphabets.split("").map(letter => {
     const isGuessed = guessLetters.includes(letter)
     const isCorrect = currentWord.includes(letter)
@@ -65,18 +67,20 @@ export default function App() {
       Wrong: isGuessed && !isCorrect
     })
 
-    return <button disabled = {gameOver} className={className} key={letter} onClick={() => keyboardHandler(letter)}>{letter.toUpperCase()}</button>
+    return <button 
+    aria-disabled={guessLetters.includes(letter)}
+    aria-label={`Letter ${letter}`}
+    disabled = {gameOver} 
+    className={className} 
+    key={letter} 
+    onClick={() => keyboardHandler(letter)}>{letter.toUpperCase()}</button>
   })
-
-
 
   const wordElements = currentWord.split("").map((letter, index) => {
     const letterDisplay = displayLetter(index) || isLost || guessLetters.includes(letter)
     const className = clsx(!displayLetter(index) && isLost && !guessLetters.includes(letter) && "notGuessedLetter")
     return <span className={className} key={index}>{letterDisplay ? letter.toUpperCase() : ""}</span>
   })
-
-
 
 
   const languageList = languages.map((lang, index) => {
@@ -116,11 +120,11 @@ export default function App() {
   }
   )
 
+  //Reset game
   function resetGame(){
     setCurrentWord(getRandomWord())
     setGuessLetters([])
   }
-
 
 return (
   <main>
@@ -135,7 +139,9 @@ return (
       <p>Guess the word in under 8 attempts to keep the programming world safe from Assembly!</p>
     </header>
 
-    <section className={statusClassName}>
+    <section   aria-live="polite"
+                role="status"
+                className={statusClassName}>
           {currentStatus()}
     </section>
 
@@ -146,6 +152,25 @@ return (
     <section className="currentWord">
       {wordElements}
     </section>
+
+     {/* Combined visually-hidden aria-live region for status updates */}
+     <section
+                className="sr-only"
+                aria-live="polite"
+                role="status"
+            >
+                <p>
+                    {currentWord.includes(lastGuessLetter) ?
+                        `Correct! The letter ${lastGuessLetter} is in the word.` :
+                        `Sorry, the letter ${lastGuessLetter} is not in the word.`
+                    }
+                    You have {numGuessesLeft} attempts left.
+                </p>
+                <p>Current word: {currentWord.split("").map(letter =>
+                    guessLetters.includes(letter) ? letter + "." : "blank.")
+                    .join(" ")}</p>
+
+            </section>
 
     <section className="keyboard">
       {keyboard}
